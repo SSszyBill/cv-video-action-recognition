@@ -90,6 +90,11 @@ def describe(cfg: RunConfig) -> str:
     else:
         args = ",".join(f"{k}={v}" for k, v in sorted(cfg.fusion_args.items()))
         method = cfg.fusion + (f"({args})" if args else "")
+        # 训练超参与默认值不同时也写出来，否则超参搜索的各组在输出里分不开
+        default = RunConfig()
+        changed = [f"{k}={getattr(cfg, k)}" for k in ("lr", "epochs", "weight_decay", "batch_size", "val_fraction")
+                   if getattr(cfg, k) != getattr(default, k)]
+        method += f" {' '.join(changed)}" if changed else ""
     pool = f", pool {cfg.pool}" if cfg.pool else ""
     return f"[{cfg.backbone}, {method}, {cfg.sampler}, {cfg.num_frames} 帧{pool}]"
 
