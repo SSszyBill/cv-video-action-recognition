@@ -43,9 +43,22 @@ def check_meta(cache_dir: Path, meta: dict) -> None:
     try:
         old = cache.read_meta(cache_dir)
     except FileNotFoundError:
-        if any(cache_dir.rglob("*.pt")) and meta["frames"] != "all":
-            # 第一版缓存没有 meta.json，都是全部帧
-            raise SystemExit(f"{cache_dir} 已有旧缓存（全部帧），不能用 frames={meta['frames']} 续写") from None
+        sample = next((p for p in cache_dir.rglob("*.pt") if p.name != "text_classes.pt"), None)
+        if sample is None:
+            return
+        raw = torch.load(sample, map_location="cpu")
+        if "frame_idx" not in raw:
+            # 第一版缓存：没有 meta.json，也没有 frame_idx，都是全部帧
+            if meta["frames"] != "all":
+                raise SystemExit(f"{cache_dir} 已有旧缓存（全部帧），不能用 frames={meta['frames']} 续写") from None
+            return
+        # 新格式但没有 meta.json：旧版本代码在提取中途被打断（那时 meta.json 最后才写）。
+        # 用一个已有文件的帧数核对帧选择设置，对得上才续写。
+        kind, k = cache.parse_frames(meta["frames"])
+        n = len(raw["frame_idx"])
+        if (kind == "all" and n != len(raw["motion"])) or (kind == "uniform" and n != k):
+            raise SystemExit(f"{cache_dir} 已有的缓存每视频 {n} 帧，与 frames={meta['frames']} 不符") from None
+        print(f"{cache_dir} 是上次中断的提取（没有 meta.json），按 frames={meta['frames']} 续写")
         return
     # 第一版缓存升级时 format_version 不同但内容兼容（读取时补 frame_idx）
     old = {**old, "format_version": old.get("format_version", cache.FORMAT_VERSION)}
@@ -83,11 +96,30 @@ def main(argv: list[str] | None = None) -> None:
         "backbone_meta": backbone.meta(),
     }
     check_meta(cache_dir, meta)
+    # 先写一份未完成标记的 meta.json，中途被打断也能正确续跑；完成后再写生成时间
+    cache.write_meta(cache_dir, {**meta, "complete": False})
     print(f"骨干 {args.backbone}（{backbone.dim} 维），缓存帧 {frames}，共 {len(rows)} 个视频")
 
     todo = [r for r in rows if not cache.video_path(cache_dir, r["video_id"]).exists()]
     print(f"已有缓存 {len(rows) - len(todo)} 个，待提取 {len(todo)} 个")
 
+    try:
+        failed, num_done, num_encoded = _extract(args, rows, todo, cache_dir, frames, backbone)
+        classes = sorted({r["class"] for r in read_manifest(args.manifest)})
+        prompts = [backbone.text_prompt(c) for c in classes]
+        cache.save_text(cache_dir, classes, prompts, backbone.encode_texts(prompts))
+    finally:
+        backbone.close()
+    cache.write_meta(cache_dir, {**meta, "complete": True, "created": dt.datetime.now().isoformat(timespec="seconds"),
+                                 "git": git_state()})
+
+    print(f"本次新提取 {num_done} 个视频、编码 {num_encoded} 帧，缓存位于 {cache_dir}")
+    if failed:
+        (cache_dir / "failed.txt").write_text("\n".join(failed) + "\n")
+        raise SystemExit(f"有 {len(failed)} 个视频解码失败，列表见 {cache_dir / 'failed.txt'}")
+
+
+def _extract(args, rows, todo, cache_dir, frames, backbone) -> tuple[list[str], int, int]:
     failed: list[str] = []
     num_done = num_encoded = 0
 
@@ -117,17 +149,7 @@ def main(argv: list[str] | None = None) -> None:
             cache.save_video(cache_dir, row["video_id"], item)
             num_done += 1
             num_encoded += len(uniq)
-
-    classes = sorted({r["class"] for r in read_manifest(args.manifest)})
-    prompts = [backbone.text_prompt(c) for c in classes]
-    cache.save_text(cache_dir, classes, prompts, backbone.encode_texts(prompts))
-    cache.write_meta(cache_dir, {**meta, "created": dt.datetime.now().isoformat(timespec="seconds"), "git": git_state()})
-    backbone.close()
-
-    print(f"本次新提取 {num_done} 个视频、编码 {num_encoded} 帧，缓存位于 {cache_dir}")
-    if failed:
-        (cache_dir / "failed.txt").write_text("\n".join(failed) + "\n")
-        raise SystemExit(f"有 {len(failed)} 个视频解码失败，列表见 {cache_dir / 'failed.txt'}")
+    return failed, num_done, num_encoded
 
 
 if __name__ == "__main__":
