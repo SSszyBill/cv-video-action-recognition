@@ -77,11 +77,13 @@ def main() -> None:
     if out.exists() and out.stat().st_size < args.size:
         prefix = out.stat().st_size // CHUNK * CHUNK
         if prefix:
-            with open(out, "rb") as src, open(parts_dir / "prefix", "wb") as dst:
-                shutil.copyfileobj(src, dst, length=prefix)
+            shutil.copyfile(out, parts_dir / "prefix")
+            os.truncate(parts_dir / "prefix", prefix)
         out.unlink()
     elif (parts_dir / "prefix").exists():
-        prefix = (parts_dir / "prefix").stat().st_size
+        # 同样截到 CHUNK 的整数倍，保证和分段的起点对齐
+        prefix = (parts_dir / "prefix").stat().st_size // CHUNK * CHUNK
+        os.truncate(parts_dir / "prefix", prefix)
 
     ranges = [(s, min(s + CHUNK, args.size) - 1) for s in range(prefix, args.size, CHUNK)]
     parts = [parts_dir / f"{s:012d}" for s, _ in ranges]

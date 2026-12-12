@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import torch
@@ -46,6 +48,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--limit", type=int, default=0, help="只处理前 N 个视频（调试用）")
+    ap.add_argument("--decode-workers", type=int, default=2, help="后台解码线程数")
+    ap.add_argument("--decode-ahead", type=int, default=4, help="最多提前解码多少个视频")
     args = ap.parse_args(argv)
 
     rows = read_manifest(args.manifest)
@@ -58,23 +62,33 @@ def main(argv: list[str] | None = None) -> None:
 
     failed: list[str] = []
     num_done = num_frames_total = 0
-    for row in tqdm(rows, desc="提取特征"):
-        out_path = feature_path(features_dir, row["video_id"])
-        if out_path.exists():
-            continue
-        try:
-            frames = decode_frames(row["path"], size=IMAGE_SIZE, stride=args.stride, max_frames=args.max_frames)
-        except RuntimeError as e:
-            failed.append(row["video_id"])
-            tqdm.write(f"[跳过] {e}".splitlines()[0])
-            continue
-        frames_t = torch.from_numpy(frames.copy())
-        feats = torch.cat(
-            [backbone.encode_image(frames_t[i : i + args.batch_size]) for i in range(0, len(frames_t), args.batch_size)]
-        )
-        save_atomic({"features": feats.half(), "motion": torch.from_numpy(motion_scores(frames))}, out_path)
-        num_done += 1
-        num_frames_total += len(frames)
+    todo = [r for r in rows if not feature_path(features_dir, r["video_id"]).exists()]
+    print(f"已有缓存 {len(rows) - len(todo)} 个，待提取 {len(todo)} 个")
+
+    def decode(row):
+        return decode_frames(row["path"], size=IMAGE_SIZE, stride=args.stride, max_frames=args.max_frames)
+
+    # 后台线程预先解码后面的视频，避免 GPU 等 ffmpeg；最多提前 decode_ahead 个，控制内存
+    with ThreadPoolExecutor(args.decode_workers) as pool:
+        pending = deque(pool.submit(decode, r) for r in todo[: args.decode_ahead])
+        for k, row in enumerate(tqdm(todo, desc="提取特征")):
+            fut = pending.popleft()
+            if k + args.decode_ahead < len(todo):
+                pending.append(pool.submit(decode, todo[k + args.decode_ahead]))
+            try:
+                frames = fut.result()
+            except RuntimeError as e:
+                failed.append(row["video_id"])
+                tqdm.write(f"[跳过] {e}".splitlines()[0])
+                continue
+            out_path = feature_path(features_dir, row["video_id"])
+            frames_t = torch.from_numpy(frames.copy())
+            feats = torch.cat(
+                [backbone.encode_image(frames_t[i : i + args.batch_size]) for i in range(0, len(frames_t), args.batch_size)]
+            )
+            save_atomic({"features": feats.half(), "motion": torch.from_numpy(motion_scores(frames))}, out_path)
+            num_done += 1
+            num_frames_total += len(frames)
 
     classes = sorted({r["class"] for r in read_manifest(args.manifest)})
     prompts = [CLASS_PROMPT.format(c.replace("_", " ")) for c in classes]
