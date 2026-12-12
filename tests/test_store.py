@@ -20,13 +20,27 @@ def test_batch_shapes_and_normalization(synthetic):
 def test_pool_matches_sparse_extraction(synthetic):
     """pool=K 在全部帧缓存上取到的帧，必须和 extract --frames uniform:K 缓存的帧完全一样。"""
     store = FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test", pool=4)
-    for vid, feats, times in zip(store.video_ids, store.features, store.times):
+    for i, (vid, times) in enumerate(zip(store.video_ids, store.times)):
+        feats = torch.from_numpy(store.video_features(i))
         full = cache.load_video(synthetic["cache_dir"], vid)
         idx = select_frames(full.num_total, "uniform:4")
         assert (idx == uniform(full.num_total, 4, False, None)).all()
         ref = torch.nn.functional.normalize(full.features[torch.from_numpy(idx)].float(), dim=-1)
         assert torch.allclose(feats.float(), ref, atol=1e-3)
         assert np.allclose(times, idx / (full.num_total - 1))
+
+
+def test_packed_cache_rebuilds_when_source_changes(synthetic):
+    a = FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test")
+    before = a.video_features(0).copy()
+    # 重新提取后 meta.json 的生成时间变化，打包文件应自动重建
+    vid = a.video_ids[0]
+    item = cache.load_video(synthetic["cache_dir"], vid)
+    cache.save_video(synthetic["cache_dir"], vid, cache.VideoFeatures(-item.features, item.frame_idx, item.motion))
+    meta = cache.read_meta(synthetic["cache_dir"])
+    cache.write_meta(synthetic["cache_dir"], {**meta, "created": "later"})
+    b = FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test")
+    assert np.allclose(b.video_features(0), -before, atol=1e-3)
 
 
 def test_sparse_cache_rejects_other_pool(synthetic):

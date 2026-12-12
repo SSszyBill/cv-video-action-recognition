@@ -1,4 +1,7 @@
-"""把缓存的帧特征读进内存，并按采样策略取批次。
+"""读特征缓存，并按采样策略取批次。
+
+特征通过 actionrec/data/packed.py 的打包文件做内存映射，不整体读进进程内存
+（CLIP 全部帧缓存约 49 万帧，整体读入要 750 MB）。
 
 采样在"缓存里的帧"上进行：全部帧缓存时就是在原视频上采样；EmbeddingGemma 这类
 只缓存 16 帧的骨干，采样器是在这 16 帧里再挑 n 帧。
@@ -14,10 +17,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 from actionrec.data import cache
 from actionrec.data.hmdb51 import read_manifest
+from actionrec.data.packed import Packed
 from actionrec.sampling.samplers import sample_indices, uniform
 
 
@@ -42,24 +45,29 @@ class FeatureStore:
         self.rows = [r for r in all_rows if r["subset"] == subset]
         if not self.rows:
             raise ValueError(f"manifest 里没有 subset={subset!r} 的视频")
-        missing = [r["video_id"] for r in self.rows if not cache.video_path(cache_dir, r["video_id"]).exists()]
+        missing = [r["video_id"] for r in all_rows if not cache.video_path(cache_dir, r["video_id"]).exists()]
         if missing:
             raise FileNotFoundError(
                 f"{cache_dir} 缺 {len(missing)} 个视频的特征（例如 {missing[:3]}），请先运行 actionrec.data.extract"
             )
 
-        self.features: list[torch.Tensor] = []
+        packed = Packed(cache_dir, [r["video_id"] for r in all_rows])
+        self._features = packed.features  # 内存映射 float16 [总帧数, D]
+        # 每个视频可采样的帧在打包数组里的行号；时间和运动强度很小，直接放内存
+        self._row_ids: list[np.ndarray] = []
         self.times: list[np.ndarray] = []
         self.motion: list[np.ndarray] = []
         for row in self.rows:
-            item = cache.load_video(cache_dir, row["video_id"])
-            feats, frame_idx = item.features, item.frame_idx
+            g = packed.row[row["video_id"]]
+            start, end = packed.offsets[g], packed.offsets[g + 1]
+            num_total = int(packed.num_total[g])
             if pool and kind == "all":
-                frame_idx = uniform(item.num_total, pool, False, None)
-                feats = feats[torch.from_numpy(frame_idx)]
-            self.features.append(F.normalize(feats.float(), dim=-1).half())
-            self.times.append((frame_idx / max(item.num_total - 1, 1)).astype(np.float32))
-            self.motion.append(item.motion[frame_idx])
+                ids = start + uniform(num_total, pool, False, None)
+            else:
+                ids = np.arange(start, end)
+            self._row_ids.append(ids)
+            self.times.append((packed.frame_idx[ids] / max(num_total - 1, 1)).astype(np.float32))
+            self.motion.append(packed.motion[ids])
 
         self.subset = subset
         self.pool = pool
@@ -71,14 +79,24 @@ class FeatureStore:
     def __len__(self) -> int:
         return len(self.rows)
 
+    def num_frames(self, i: int) -> int:
+        """第 i 个视频可供采样的帧数。"""
+        return len(self._row_ids[i])
+
+    def video_features(self, i: int) -> np.ndarray:
+        """第 i 个视频可供采样的全部帧特征，float16 [K, D]（已归一化）。"""
+        return np.asarray(self._features[self._row_ids[i]])
+
     def batch(self, ids, sampler: str, num_frames: int, train: bool, rng: np.random.Generator) -> Batch:
-        xs, ts = [], []
+        picks, ts = [], []
         for i in ids:
-            idx = sample_indices(sampler, len(self.features[i]), num_frames, train, rng, motion=self.motion[i])
-            xs.append(self.features[i][torch.from_numpy(idx)])
+            idx = sample_indices(sampler, len(self._row_ids[i]), num_frames, train, rng, motion=self.motion[i])
+            picks.append(self._row_ids[i][idx])
             ts.append(self.times[i][idx])
+        # 一次性从映射文件里取出整个批次需要的行
+        x = np.asarray(self._features[np.concatenate(picks)], dtype=np.float32)
         return Batch(
-            x=torch.stack(xs).float(),
+            x=torch.from_numpy(x.reshape(len(picks), num_frames, -1)),
             times=torch.from_numpy(np.stack(ts)),
             y=self.labels[torch.as_tensor(np.asarray(ids))],
         )
