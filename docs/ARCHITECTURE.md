@@ -49,7 +49,7 @@ actionrec/
     extract.py             提取并缓存特征
     cache.py               特征缓存的读写（接口 1）
     store.py               把缓存读进内存，按采样策略出批次
-  sampling/samplers.py     帧采样策略（A）：uniform / tsn / dense / motion
+  sampling/samplers.py     帧采样策略（A）：uniform / tsn / dense / motion / diverse / kmeans / semantic
   models/
     base.py                Fusion 接口 + FUSIONS 注册表（接口 2）
     classifier.py          融合模块 + 线性分类头
@@ -156,7 +156,7 @@ python -m actionrec.eval.summarize --out results/summary.md
 | 想加 | 做法 |
 |---|---|
 | 融合方法（B） | `actionrec/models/fusions/` 下新建文件，用 `@FUSIONS.register` 登记（见接口 2） |
-| 采样策略（A） | 在 `sampling/samplers.py` 里写一个同签名的函数，用 `@register` 登记，并在 `tests/test_samplers.py` 补性质测试 |
+| 采样策略（A） | 在 `sampling/samplers.py` 里写一个同签名的函数，用 `@register` 登记，并在 `tests/test_samplers.py` 补性质测试。需要帧特征的再加 `@content_based`，会收到 `feats [T, D]`，结果按视频缓存 |
 | 骨干 | `actionrec/backbones/` 下新建文件，继承 `Backbone`，登记工厂函数；然后运行 `extract --backbone 名字` |
 | 指标 | 加到 `eval/metrics.py` 的 `compute_metrics`，所有运行自动记录 |
 | 分析和图（C） | 读 `load_records()` / `load_predictions()`，不要直接解析 JSON 结构以外的东西；脚本放 `actionrec/eval/`，图输出到 `results/figures/` |

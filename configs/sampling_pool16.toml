@@ -1,0 +1,11 @@
+# 采样策略在两个骨干上的复验：都只在每视频均匀取的相同 16 帧里挑 n 帧。
+# 不含 dense（它依赖原视频的帧间隔，在 16 帧池里没有意义），
+# 不含 16 帧（池里 16 帧全取，各策略完全相同）。
+experiment = "sampling_pool16"
+pool = 16
+seeds = [0, 1, 2]
+
+[grid]
+backbone = ["clip-vit-b16", "embeddinggemma2-740m"]
+sampler = ["uniform", "tsn", "motion", "diverse", "kmeans", "semantic"]
+num_frames = [1, 2, 4, 8]

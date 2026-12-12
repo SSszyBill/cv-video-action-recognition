@@ -9,12 +9,13 @@
 | 数据：HMDB51 下载（含补齐镜像缺失的 71 个视频）、官方 split 1 manifest | `scripts/`、`actionrec/data/hmdb51.py`、`data/manifest_split1.csv` | [reproduce.md](reproduce.md) §2 |
 | 预处理与特征缓存：ffmpeg 解码、运动强度、可续传的提取、提取设置保护、内存映射读取 | `actionrec/data/` | [method.md](method.md) §3、[ARCHITECTURE.md](ARCHITECTURE.md) 接口 1 |
 | 两个冻结骨干：CLIP ViT-B/16（全部帧）、EmbeddingGemma 2（每视频 16 帧） | `actionrec/backbones/`，特征在 A 的电脑上 | [method.md](method.md) §4 |
-| 4 种帧采样策略：uniform、tsn、dense、motion | `actionrec/sampling/samplers.py` | [method.md](method.md) §5 |
+| 7 种帧采样策略：按时间位置的 uniform、tsn、dense、motion；按内容的 diverse、kmeans、semantic | `actionrec/sampling/samplers.py` | [method.md](method.md) §5、§8 |
 | Baseline：平均池化 + 线性头、零样本；超参只在验证集上选 | `configs/baseline.toml`、`tune_linear*.toml` | [experiments.md](experiments.md) §1–2 |
-| 帧采样消融：4 策略 × 5 档帧数 × 3 种子 | `configs/sampling_ablation.toml` | [experiments.md](experiments.md) §3 |
+| 帧采样消融：7 策略 × 5 档帧数 × 3 种子，含配对显著性检验 | `configs/sampling_ablation.toml` | [experiments.md](experiments.md) §3 |
+| 采样复验：两个骨干在相同 16 帧里，6 策略 × 4 档帧数 | `configs/sampling_pool16.toml` | [experiments.md](experiments.md) §5 |
 | 骨干对比：相同 16 帧，线性头与零样本 | `configs/backbone_compare.toml` | [experiments.md](experiments.md) §4 |
-| 错误分析：逐类别准确率、混淆对、零样本失败类 | — | [experiments.md](experiments.md) §5 |
-| 代码架构：配置驱动的实验、每次运行一条 JSON 记录、自动汇总、23 个测试、CI | 整个仓库 | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| 错误分析：逐类别准确率、混淆对、零样本失败类 | — | [experiments.md](experiments.md) §6 |
+| 代码架构：配置驱动的实验、每次运行一条 JSON 记录、自动汇总、27 个测试、CI | 整个仓库 | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 报告中可以直接引用的数字都在 [results/summary.md](../results/summary.md)，每个数字都能追溯到 `results/runs/` 下的记录和对应的代码版本。
 
@@ -44,18 +45,18 @@
   - `load_predictions(记录)` 返回逐视频的预测：video_id、真实类别、预测类别、是否正确、置信度。
   - 不需要特征文件，也不需要 GPU。
 - **报告 Method 部分**：[method.md](method.md) 的第 3～7 节可以直接改写；第 8 节是 related work 素材。
-- **报告 Experiments 部分**：[experiments.md](experiments.md) 的表格和分析；第 6 节是 Limitations 素材。
+- **报告 Experiments 部分**：[experiments.md](experiments.md) 的表格和分析；第 7 节是 Limitations 素材。
 - **建议补充**
   1. 混淆矩阵图（EmbeddingGemma 2，8 帧）。
   2. 帧数—准确率曲线（各采样策略一条线，两个骨干各一张）。
   3. sit/stand 错例的帧截图，可以用 video_id 找到原视频。
-  4. 采样策略之间的配对显著性检验（McNemar），因为策略之间差距都在 1 个点以内。
+  4. 采样策略的主要配对检验（McNemar）已在 experiments.md §3 给出，可以直接引用；如需其他组合，照同样方法计算。
 
 ## 待办与开放问题
 
 | 事项 | 状态 | 建议 |
 |---|---|---|
-| 补充学术界的其他抽帧方法 | **待决定** | 推荐补做 3 种免训练、直接用缓存特征的方法：特征多样性（k-center 最远点）、k-means 聚类关键帧、语义变化（用 CLIP 特征差分代替像素差分的 MGSampler 变体）。实现加实验约半天，内存占用和现在的消融一样。候选清单见 [method.md](method.md) §8 |
+| 补充学术界的其他抽帧方法 | **已完成** | 加了 diverse、kmeans、semantic 三种免训练方法，结果见 [experiments.md](experiments.md) §3、§5。没做的方法和原因见 [method.md](method.md) §8 |
 | 验证集按源视频分组 | 待决定 | 解决验证分数偏乐观的问题。改了以后两组超参搜索需要重跑（约 10 分钟） |
 | split 2、3 | 未做 | 每个划分用到的视频不完全相同，需要先用 `--split 2` 生成 manifest，再对新增的视频续提特征（已提取的会跳过），然后重跑实验 |
 | 特征文件分发给 B | 待做 | 打包好的部分（`packed/`）约 600 MB，原始逐视频文件约 650 MB，可以只传其一（只传打包部分需要改一下读取代码） |

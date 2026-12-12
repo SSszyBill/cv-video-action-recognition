@@ -49,7 +49,8 @@ EmbeddingGemma 2 的模型文件 `embeddinggemma-2-740m.litertlm` 来自
 |---|---|
 | `configs/baseline.toml` | CLIP 均匀 8 帧：线性探针与零样本 |
 | `configs/tune_linear.toml` | 线性探针超参搜索（只看训练集留出的验证集） |
-| `configs/sampling_ablation.toml` | 帧采样消融：4 种策略 × 5 档帧数 |
+| `configs/sampling_ablation.toml` | 帧采样消融：7 种策略 × 5 档帧数（CLIP 全部帧） |
+| `configs/sampling_pool16.toml` | 采样策略复验：两个骨干在相同 16 帧里 |
 | `configs/backbone_compare.toml` | CLIP 与 EmbeddingGemma 2 在相同 16 帧上对比 |
 | `configs/tune_linear_gemma.toml` | 在 EmbeddingGemma 2 上复查超参（确认共用默认超参是公平的） |
 
@@ -63,7 +64,7 @@ EmbeddingGemma 2 的模型文件 `embeddinggemma-2-740m.litertlm` 来自
 （两个骨干都只在每视频均匀取的同样 16 帧里采样，即 `pool = 16`；CLIP 在全部帧上的 8 帧结果是 66.62。）
 
 - 帧数：1 → 4 帧提升 1～4 个点，8 帧以后基本饱和。
-- 采样（CLIP，全部帧）：4 帧以上，除 dense 外各策略相差不到 0.75 个点；motion 4 帧 67.08、dense 16 帧 67.01 最高。
+- 采样（7 种）：CLIP 全部帧上按语义变化取 4 帧最好（67.50），比均匀采样高 1.1 个点但不显著（McNemar p = 0.07～0.21）；按特征最远点取帧显著更差；EmbeddingGemma 2 上 k-means 取 4 帧与均匀 8 帧持平。
 - 超参在 CLIP 上用验证集选定；EmbeddingGemma 2 上默认超参的验证集分数与最优只差 0.8 个点（3 个视频），两者共用。
 - 局限：验证集从训练集随机留出，HMDB51 很多片段剪自同一源视频，验证分数（约 82%）明显偏乐观，只用于相对比较。
 

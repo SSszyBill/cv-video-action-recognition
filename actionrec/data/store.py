@@ -21,7 +21,7 @@ import torch
 from actionrec.data import cache
 from actionrec.data.hmdb51 import read_manifest
 from actionrec.data.packed import Packed
-from actionrec.sampling.samplers import sample_indices, uniform
+from actionrec.sampling.samplers import needs_features, sample_indices, uniform
 
 
 @dataclass
@@ -75,6 +75,8 @@ class FeatureStore:
         self.labels = torch.tensor([r["label"] for r in self.rows])
         self.classes = sorted({r["class"] for r in all_rows})
         self.dim = int(self.meta["dim"])
+        # 按内容选帧的采样器是确定性的，每个 (采样器, 帧数, 视频) 只算一次
+        self._content_cache: dict[tuple[str, int, int], np.ndarray] = {}
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -89,8 +91,17 @@ class FeatureStore:
 
     def batch(self, ids, sampler: str, num_frames: int, train: bool, rng: np.random.Generator) -> Batch:
         picks, ts = [], []
+        content = needs_features(sampler)
         for i in ids:
-            idx = sample_indices(sampler, len(self._row_ids[i]), num_frames, train, rng, motion=self.motion[i])
+            if content:
+                key = (sampler, num_frames, int(i))
+                if key not in self._content_cache:
+                    self._content_cache[key] = sample_indices(
+                        sampler, len(self._row_ids[i]), num_frames, False, rng,
+                        motion=self.motion[i], feats=self.video_features(i))
+                idx = self._content_cache[key]
+            else:
+                idx = sample_indices(sampler, len(self._row_ids[i]), num_frames, train, rng, motion=self.motion[i])
             picks.append(self._row_ids[i][idx])
             ts.append(self.times[i][idx])
         # 一次性从映射文件里取出整个批次需要的行

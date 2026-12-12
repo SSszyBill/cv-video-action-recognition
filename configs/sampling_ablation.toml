@@ -1,8 +1,9 @@
-# 帧采样消融（A）：4 种采样策略 x 5 档帧数，CLIP 全部帧缓存。
+# 帧采样消融（A）：7 种采样策略 x 5 档帧数，CLIP 全部帧缓存。
+# 按时间位置: uniform / tsn / dense / motion；按内容（用帧特征）: diverse / kmeans / semantic。
 experiment = "sampling_ablation"
 backbone = "clip-vit-b16"
 seeds = [0, 1, 2]
 
 [grid]
-sampler = ["uniform", "tsn", "dense", "motion"]
+sampler = ["uniform", "tsn", "dense", "motion", "diverse", "kmeans", "semantic"]
 num_frames = [1, 2, 4, 8, 16]

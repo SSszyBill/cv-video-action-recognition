@@ -99,7 +99,8 @@ python -m actionrec.data.extract --backbone embeddinggemma2-740m   # 每视频 1
 ```bash
 python -m actionrec.run configs/baseline.toml            # 4 次运行，几十秒
 python -m actionrec.run configs/tune_linear.toml         # 28 次，几分钟
-python -m actionrec.run configs/sampling_ablation.toml   # 60 次，十几分钟以内
+python -m actionrec.run configs/sampling_ablation.toml   # 105 次，约 15 分钟
+python -m actionrec.run configs/sampling_pool16.toml     # 144 次，约 10 分钟（需要两个骨干的缓存）
 python -m actionrec.run configs/backbone_compare.toml    # 40 次，约 2 分钟（需要两个骨干的缓存）
 python -m actionrec.run configs/tune_linear_gemma.toml   # 28 次，约 2 分钟
 python -m actionrec.eval.summarize --out results/summary.md
