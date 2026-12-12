@@ -1,0 +1,12 @@
+# 骨干对比：CLIP ViT-B/16 vs EmbeddingGemma 2。
+# EmbeddingGemma 2 每视频只缓存均匀取的 16 帧，所以两个骨干都用 pool = 16，
+# 保证在完全相同的帧上比较；在这 16 帧里再均匀取 n 帧。
+experiment = "backbone_compare"
+pool = 16
+sampler = "uniform"
+seeds = [0, 1, 2]
+
+[grid]
+backbone = ["clip-vit-b16", "embeddinggemma2-740m"]
+mode = ["train", "zero_shot"]
+num_frames = [1, 2, 4, 8, 16]

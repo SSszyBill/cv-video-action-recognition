@@ -1,5 +1,3 @@
-# 另外需要系统安装 ffmpeg（5.1 及以上），仅特征提取时用到
-torch>=2.2
-numpy
-tqdm
-open_clip_torch
+# 等价于 pip install -e ".[clip,dev]"；跑 EmbeddingGemma 2 再加 ".[gemma]"
+# 另需系统安装 ffmpeg（5.1 及以上），仅特征提取时用到
+-e .[clip,dev]

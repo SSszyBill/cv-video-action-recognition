@@ -35,3 +35,7 @@ report/*.fdb_latexmk
 .DS_Store
 *.docx
 .claude/
+
+# 本地模型文件与运行时缓存
+/models
+*.egg-info/

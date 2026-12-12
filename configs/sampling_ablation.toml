@@ -1,0 +1,8 @@
+# 帧采样消融（A）：4 种采样策略 x 5 档帧数，CLIP 全部帧缓存。
+experiment = "sampling_ablation"
+backbone = "clip-vit-b16"
+seeds = [0, 1, 2]
+
+[grid]
+sampler = ["uniform", "tsn", "dense", "motion"]
+num_frames = [1, 2, 4, 8, 16]

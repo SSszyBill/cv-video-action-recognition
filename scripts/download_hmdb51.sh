@@ -31,4 +31,4 @@ fi
 "$PY" -u scripts/fill_missing_videos.py
 
 echo "视频数: $(find data/hmdb51 -name '*.avi' | wc -l | tr -d ' ')（官方划分 1 用到其中 5100 个）"
-echo "下一步: python -m src.data.prepare"
+echo "下一步: python -m actionrec.data.hmdb51"

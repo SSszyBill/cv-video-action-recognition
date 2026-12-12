@@ -1,8 +1,8 @@
-"""采样器的基本性质检查。运行: python -m tests.test_samplers"""
+"""采样器的基本性质。"""
 
 import numpy as np
 
-from src.sampling.samplers import SAMPLERS, sample_indices
+from actionrec.sampling.samplers import SAMPLERS, sample_indices
 
 
 def test_shape_range_order():
@@ -45,10 +45,3 @@ def test_motion_follows_motion():
     flat = sample_indices("motion", 80, 8, False, np.random.default_rng(0), motion=np.ones(80))
     uni = sample_indices("uniform", 80, 8, False, np.random.default_rng(0))
     assert np.abs(flat - uni).max() <= 1, (flat, uni)
-
-
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print(f"通过 {name}")

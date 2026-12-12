@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.data.prepare import build_manifest  # noqa: E402
+from actionrec.data.hmdb51 import build_manifest  # noqa: E402
 
 URL = "https://huggingface.co/datasets/MichiganNLP/hmdb/resolve/main/hmdb51_org.zip"
 TOTAL = 4246812958

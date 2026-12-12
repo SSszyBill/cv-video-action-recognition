@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "actionrec"
+version = "0.2.0"
+description = "HMDB51 动作识别：冻结骨干特征 + 帧采样 + 时序融合"
+requires-python = ">=3.11"
+# 另需系统安装 ffmpeg >= 5.1（只有提取特征时需要）
+dependencies = ["torch>=2.2", "numpy", "tqdm", "pillow"]
+
+[project.optional-dependencies]
+clip = ["open_clip_torch"]
+gemma = ["mediapipe==1.1.0"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["actionrec*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501", "B905"]

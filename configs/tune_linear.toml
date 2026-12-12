@@ -1,0 +1,13 @@
+# 线性探针的超参搜索：只看训练集里留出的 10% 验证集，选出的值写成 RunConfig 的默认值。
+# 不要拿测试集结果选超参（测试集数字也会记录，但只用于报告）。
+experiment = "tune_linear"
+backbone = "clip-vit-b16"
+sampler = "uniform"
+num_frames = 8
+val_fraction = 0.1
+seeds = [0]
+
+[grid]
+lr = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0]
+epochs = [30, 60]
+weight_decay = [1e-4, 1e-2]

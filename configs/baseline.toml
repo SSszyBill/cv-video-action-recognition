@@ -1,0 +1,9 @@
+# Baseline：CLIP ViT-B/16 冻结，均匀采样 8 帧。线性探针（mean pool + 线性头）与零样本。
+experiment = "baseline"
+backbone = "clip-vit-b16"
+sampler = "uniform"
+num_frames = 8
+seeds = [0, 1, 2]
+
+[grid]
+mode = ["train", "zero_shot"]
