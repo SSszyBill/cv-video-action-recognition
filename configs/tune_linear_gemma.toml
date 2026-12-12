@@ -1,0 +1,14 @@
+# EmbeddingGemma 2 的线性探针超参搜索（与 tune_linear.toml 相同网格，只看验证集）。
+# 用来确认 CLIP 上选出的默认超参对 EmbeddingGemma 2 也合适，骨干对比才公平。
+experiment = "tune_linear_gemma"
+backbone = "embeddinggemma2-740m"
+pool = 16
+sampler = "uniform"
+num_frames = 8
+val_fraction = 0.1
+seeds = [0]
+
+[grid]
+lr = [1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0]
+epochs = [30, 60]
+weight_decay = [1e-4, 1e-2]
