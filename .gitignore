@@ -1,7 +1,9 @@
 # 数据、特征缓存、模型权重都不进仓库（体积大，各自本地生成）
-/data/
-/features/
-/checkpoints/
+# 不带结尾斜杠：data / features 也可能是指向 *.nosync 目录的符号链接
+/data
+/features
+/checkpoints
+*.nosync
 *.pt
 *.pth
 *.npy
@@ -15,7 +17,7 @@
 # Python
 __pycache__/
 *.pyc
-.venv/
+.venv
 venv/
 .ipynb_checkpoints/
 

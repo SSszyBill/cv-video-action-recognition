@@ -27,5 +27,8 @@ if find data/hmdb51 data/splits -name "*.rar" | grep -q .; then
   done
 fi
 
+# 这个镜像缺了 split 1 要用的 71 个视频，从完整版镜像里按需补齐（约 23 MB）
+"$PY" -u scripts/fill_missing_videos.py
+
 echo "视频数: $(find data/hmdb51 -name '*.avi' | wc -l | tr -d ' ')（官方划分 1 用到其中 5100 个）"
 echo "下一步: python -m src.data.prepare"
