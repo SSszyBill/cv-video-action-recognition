@@ -81,7 +81,7 @@ docs/                      本文档
 - CLIP 缓存全部帧（K = T），所有采样策略都能用。
 - EmbeddingGemma 2 每帧约 120 ms（是 CLIP 的 8 倍），只缓存均匀取的 16 帧。
 - 提取前会比对 `meta.json`：设置不同就报错，避免两种设置的特征混在一个目录里。
-- 缓存不进 git（CLIP 约 500 MB）。队友要拿缓存，直接拷贝整个 `features/<骨干名>/` 目录。
+- 缓存不进 git。打包后的缓存发布在 GitHub Release `features-v1`，用 `scripts/download_features.sh` 下载。只有 `packed/`、没有逐视频文件时也能训练，只要打包文件与 manifest 对得上（`FeatureStore` 会检查）。
 
 ### 接口 2：融合模块（B 的工作在这里）
 

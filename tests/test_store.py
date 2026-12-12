@@ -57,3 +57,21 @@ def test_reads_v1_cache_without_frame_idx(synthetic):
     torch.save({"features": raw["features"], "motion": raw["motion"]}, path)
     item = cache.load_video(synthetic["cache_dir"], vid)
     assert (item.frame_idx == np.arange(len(raw["features"]))).all()
+
+
+def test_packed_only_cache_works(synthetic):
+    """只有 meta.json、text_classes.pt 和 packed/（Release 发布的形式）时也能训练。"""
+    full = FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test")
+    expected = full.video_features(2).copy()
+    for d in synthetic["cache_dir"].iterdir():
+        if d.is_dir() and d.name != "packed":
+            for f in d.iterdir():
+                f.unlink()
+            d.rmdir()
+    store = FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test")
+    assert np.allclose(store.video_features(2), expected)
+    # 打包文件与 manifest 对不上时，应给出明确的错误而不是去读不存在的文件
+    rows = synthetic["manifest"].read_text().splitlines()
+    synthetic["manifest"].write_text("\n".join(rows[:-1]) + "\n")
+    with pytest.raises(FileNotFoundError, match="download_features"):
+        FeatureStore(synthetic["cache_dir"], synthetic["manifest"], "test")

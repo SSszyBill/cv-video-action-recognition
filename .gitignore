@@ -39,3 +39,6 @@ report/*.fdb_latexmk
 # 本地模型文件与运行时缓存
 /models
 *.egg-info/
+
+# 下载缓存（scripts/download_features.sh）
+/.downloads

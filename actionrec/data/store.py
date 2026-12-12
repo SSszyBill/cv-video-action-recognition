@@ -20,7 +20,7 @@ import torch
 
 from actionrec.data import cache
 from actionrec.data.hmdb51 import read_manifest
-from actionrec.data.packed import Packed
+from actionrec.data.packed import Packed, is_fresh
 from actionrec.sampling.samplers import needs_features, sample_indices, uniform
 
 
@@ -45,13 +45,17 @@ class FeatureStore:
         self.rows = [r for r in all_rows if r["subset"] == subset]
         if not self.rows:
             raise ValueError(f"manifest 里没有 subset={subset!r} 的视频")
-        missing = [r["video_id"] for r in all_rows if not cache.video_path(cache_dir, r["video_id"]).exists()]
-        if missing:
-            raise FileNotFoundError(
-                f"{cache_dir} 缺 {len(missing)} 个视频的特征（例如 {missing[:3]}），请先运行 actionrec.data.extract"
-            )
+        all_ids = [r["video_id"] for r in all_rows]
+        # 只有打包文件（例如从 Release 下载的特征）也能用；打包过期时才需要逐视频文件来重建
+        if not is_fresh(cache_dir, all_ids):
+            missing = [v for v in all_ids if not cache.video_path(cache_dir, v).exists()]
+            if missing:
+                raise FileNotFoundError(
+                    f"{cache_dir} 缺 {len(missing)} 个视频的特征（例如 {missing[:3]}），且没有与 manifest 对得上的打包文件。"
+                    "请运行 scripts/download_features.sh 下载，或用 actionrec.data.extract 提取"
+                )
 
-        packed = Packed(cache_dir, [r["video_id"] for r in all_rows])
+        packed = Packed(cache_dir, all_ids)
         self._features = packed.features  # 内存映射 float16 [总帧数, D]
         # 每个视频可采样的帧在打包数组里的行号；时间和运动强度很小，直接放内存
         self._row_ids: list[np.ndarray] = []

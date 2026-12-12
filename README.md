@@ -40,8 +40,9 @@ EmbeddingGemma 2 的模型文件 `embeddinggemma-2-740m.litertlm` 来自
 [litert-community/embeddinggemma-2-740m-litert-lm](https://huggingface.co/litert-community/embeddinggemma-2-740m-litert-lm)，
 放到 `models/` 下或用环境变量 `EMBEDDINGGEMMA2_PATH` 指定。
 
-只做融合方法或分析的同学不需要视频、ffmpeg 和骨干：从 A 那里拷贝 `features/<骨干名>/` 和
-`data/manifest_split1.csv` 就能跑 `actionrec.run`；只做分析连特征都不需要，读 `results/runs/` 即可。
+只做融合方法或分析的同学不需要视频、ffmpeg 和骨干。运行 `bash scripts/download_features.sh`，从
+[GitHub Release](https://github.com/liangjianshu/cv-video-action-recognition/releases/tag/features-v1) 下载两个骨干的特征（约 570 MB）和 manifest，就能跑 `actionrec.run`；
+只做分析连特征都不需要，读 `results/runs/` 即可。
 
 ## 实验与结果
 

@@ -119,7 +119,15 @@ python -m actionrec.eval.summarize --out results/summary.md
 
 ## 6. 捷径：不下载视频
 
-- **只做融合方法（B）**：从 A 处拷贝 `features/<骨干>/` 整个目录（CLIP 约 1 GB，EmbeddingGemma 2 约 260 MB）和 `data/manifest_split1.csv` 到相同位置，就能直接跑 `actionrec.run`。不需要 ffmpeg、视频和骨干模型。
+- **只做融合方法（B）**：运行下面的脚本，从 [GitHub Release `features-v1`](https://github.com/liangjianshu/cv-video-action-recognition/releases/tag/features-v1) 下载特征和 manifest，就能直接跑 `actionrec.run`。不需要 ffmpeg、视频和骨干模型。
+
+  ```bash
+  bash scripts/download_features.sh                  # 两个骨干，约 570 MB
+  bash scripts/download_features.sh clip-vit-b16     # 只要一个也可以
+  ```
+
+  脚本会校验 SHA-256、支持断点续传，解压到 `features/<骨干>/`（只含 `meta.json`、`text_classes.pt` 和打包好的 `packed/`，没有逐视频文件），并把 manifest 放到 `data/manifest_split1.csv`。下载的特征与 A 本地的完全一致：baseline 和骨干对比的 seed 0 结果逐位相同（66.54 / 46.86 / 71.57 / 50.33）。
+- 用下载的特征时，**不要自己重新生成 manifest**（如果你也下了视频）：特征按发布的 manifest 打包，视频顺序或数量不同会报错。
 - **只做分析（C）**：git 里的 `results/runs/` 已经包含全部运行记录和逐视频预测，用 `load_records()` / `load_predictions()` 读取即可。需要视频文件名对应的原始视频时再下载数据集。
 
 ## 7. 常见问题

@@ -22,9 +22,8 @@
 ## 给 B（时序融合）
 
 **开始前需要**
-1. 从 A 处拷贝 `features/clip-vit-b16/` 和 `features/embeddinggemma2-740m/`，放到仓库的 `features/` 下。
-2. 把 `data/manifest_split1.csv` 也拷贝到对应位置。
-3. 运行 `pytest -q` 确认环境正常。
+1. 运行 `bash scripts/download_features.sh`，下载两个骨干的特征和 manifest（约 570 MB，见 [reproduce.md](reproduce.md) §6）。
+2. 运行 `pytest -q` 确认环境正常，再跑一次 `python -m actionrec.run configs/baseline.toml`，CLIP 线性头应为 66.62 ± 0.08、零样本 46.86。
 
 **写方法**：在 `actionrec/models/fusions/` 下新建一个文件，接口见 [ARCHITECTURE.md](ARCHITECTURE.md) 接口 2。融合模块能拿到每帧的相对时间 `times`（0～1）。
 
@@ -59,6 +58,6 @@
 | 补充学术界的其他抽帧方法 | **已完成** | 加了 diverse、kmeans、semantic 三种免训练方法，结果见 [experiments.md](experiments.md) §3、§5。没做的方法和原因见 [method.md](method.md) §8 |
 | 验证集按源视频分组 | 待决定 | 解决验证分数偏乐观的问题。改了以后两组超参搜索需要重跑（约 10 分钟） |
 | split 2、3 | 未做 | 每个划分用到的视频不完全相同，需要先用 `--split 2` 生成 manifest，再对新增的视频续提特征（已提取的会跳过），然后重跑实验 |
-| 特征文件分发给 B | 待做 | 打包好的部分（`packed/`）约 600 MB，原始逐视频文件约 650 MB，可以只传其一（只传打包部分需要改一下读取代码） |
+| 特征文件分发给 B | **已完成** | 发布在 [GitHub Release `features-v1`](https://github.com/liangjianshu/cv-video-action-recognition/releases/tag/features-v1)，用 `scripts/download_features.sh` 下载 |
 | 队友加入 GitHub 仓库 | 待做 | 需要 B 和 C 的 GitHub 用户名 |
 | 项目移出 iCloud 同步的目录 | 待做 | 今天已经三次因为文件被移到云端而出错 |
