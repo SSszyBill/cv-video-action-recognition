@@ -1,7 +1,7 @@
 # 数据、特征缓存、模型权重都不进仓库（体积大，各自本地生成）
-data/
-features/
-checkpoints/
+/data/
+/features/
+/checkpoints/
 *.pt
 *.pth
 *.npy
