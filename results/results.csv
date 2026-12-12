@@ -1,0 +1,5 @@
+backbone,method,sampler,num_frames,seed,top1,mean_class_acc,val_top1,epochs,lr,train_seconds
+clip-vit-b16,mean,uniform,8,0,66.54,66.54,,30,0.1,4.6
+clip-vit-b16,mean,uniform,8,1,66.6,66.6,,30,0.1,4.9
+clip-vit-b16,mean,uniform,8,2,66.73,66.73,,30,0.1,4.2
+clip-vit-b16,zero-shot,uniform,8,,46.86,46.86,,,,

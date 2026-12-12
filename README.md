@@ -23,7 +23,19 @@ python -m src.data.extract_features     # 提取并缓存 CLIP ViT-B/16 帧特�
 python -m src.train --sampler uniform --num-frames 8 --seeds 0 1 2   # baseline
 python -m src.zero_shot                 # 零样本 baseline（不训练）
 bash scripts/run_sampling_ablation.sh   # 全部帧采样消融
+python -m src.eval.summarize --out results/summary.md   # 汇总成 Markdown 表
 ```
+
+## 当前结果（HMDB51 split 1 测试集，CLIP ViT-B/16 冻结）
+
+| 方法 | 采样 | 帧数 | top-1 (%) |
+|---|---|---|---|
+| 零样本（"a video of a person doing {}"） | uniform | 8 | 46.86 |
+| mean pool + 线性头（3 个种子） | uniform | 8 | 66.62 ± 0.08 |
+
+训练默认值 lr=0.1、30 轮、weight decay=1e-2，是在训练集留出 10% 验证集上
+网格搜索选出来的（`--val-fraction 0.1`），没有用测试集调参。完整结果见
+`results/summary.md`，逐视频预测在 `results/preds/`，可直接用来画混淆矩阵、找错例。
 
 只做融合方法或分析的同学不需要下载视频和 ffmpeg：拿到 `features/` 和
 `data/manifest_split1.csv` 两样东西就能直接跑 `src.train`。
@@ -40,6 +52,7 @@ src/
   sampling/samplers.py    帧采样策略：uniform / tsn / dense / motion
   models/fusion.py        时序融合模块（baseline: mean）与分类模型
   eval/metrics.py         统一指标、结果表、逐视频预测
+  eval/summarize.py       把 results.csv 汇总成均值 ± 标准差表和采样消融矩阵
   train.py                训练与测试
   zero_shot.py            零样本 baseline
 scripts/                  下载数据、跑消融

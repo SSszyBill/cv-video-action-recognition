@@ -102,9 +102,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--sampler", default="uniform", choices=sorted(SAMPLERS))
     ap.add_argument("--num-frames", type=int, default=8)
     ap.add_argument("--fusion", default="mean", choices=sorted(FUSIONS))
+    # 默认值来自 uniform/8 帧/mean 在训练集留出 10% 验证集上的网格搜索
+    # （lr 1e-3..1, epochs 30/60/100, wd 1e-4/1e-2），不看测试集
     ap.add_argument("--epochs", type=int, default=30)
-    ap.add_argument("--lr", type=float, default=1e-2)
-    ap.add_argument("--weight-decay", type=float, default=1e-4)
+    ap.add_argument("--lr", type=float, default=1e-1)
+    ap.add_argument("--weight-decay", type=float, default=1e-2)
     ap.add_argument("--batch-size", type=int, default=128)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--val-fraction", type=float, default=0.0, help="从训练集留出多少比例做验证（调超参时用，别拿测试集调）")
