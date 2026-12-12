@@ -1,0 +1,35 @@
+# 数据、特征缓存、模型权重都不进仓库（体积大，各自本地生成）
+data/
+features/
+checkpoints/
+*.pt
+*.pth
+*.npy
+*.npz
+*.h5
+*.avi
+*.mp4
+*.rar
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# LaTeX 编译产物
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+
+# 系统与课程文件
+.DS_Store
+*.docx
+.claude/
