@@ -44,7 +44,8 @@ class ClipBackbone:
 
 
 BACKBONES: dict[str, Callable[[torch.device], object]] = {
-    "clip-vit-b16": lambda device: ClipBackbone("ViT-B-16", "openai", device),
+    # OpenAI 原版权重训练时用的是 QuickGELU，必须用带 -quickgelu 后缀的配置，否则特征会偏
+    "clip-vit-b16": lambda device: ClipBackbone("ViT-B-16-quickgelu", "openai", device),
 }
 
 

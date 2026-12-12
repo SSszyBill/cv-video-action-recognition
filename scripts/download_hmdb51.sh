@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# 下载 HMDB51 视频（约 2.1 GB）和官方划分文件，解压到 data/ 下。
+# 下载 HMDB51 视频（约 2.1 GB）和官方划分文件，校验 SHA-256 后解压到 data/ 下。
 # 官方地址已失效，这里用 HMDB51 官方主页列出的两个 Hugging Face 镜像。
+# 用多连接分段下载（scripts/fetch.py），中断后重跑会从断点继续。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data/downloads data/hmdb51 data/splits
+PY="${PYTHON:-python3}"
 
-VIDEOS_URL="https://huggingface.co/datasets/jili5044/hmdb51/resolve/main/hmdb51.zip"
-SPLITS_URL="https://huggingface.co/datasets/MichiganNLP/hmdb/resolve/main/test_train_splits.zip"
-
-curl -L -C - --fail -o data/downloads/hmdb51.zip "$VIDEOS_URL"
-curl -L -C - --fail -o data/downloads/test_train_splits.zip "$SPLITS_URL"
+"$PY" -u scripts/fetch.py \
+  "https://huggingface.co/datasets/jili5044/hmdb51/resolve/main/hmdb51.zip" \
+  data/downloads/hmdb51.zip --size 2117581749 \
+  --sha256 fd9a7ee3d1486ebe522bcbb15af645973d61f2620f6cfaf0ed6a9102ab3ac606
+"$PY" -u scripts/fetch.py \
+  "https://huggingface.co/datasets/MichiganNLP/hmdb/resolve/main/test_train_splits.zip" \
+  data/downloads/test_train_splits.zip --size 222848 --workers 1 \
+  --sha256 12df0053bd9d570817edb10d2299030f43646969d5d42ff40200249b45ab2efa
 
 unzip -q -n data/downloads/hmdb51.zip -d data/hmdb51
 unzip -q -n data/downloads/test_train_splits.zip -d data/splits
