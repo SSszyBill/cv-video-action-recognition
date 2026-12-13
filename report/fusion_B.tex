@@ -1,0 +1,38 @@
+\paragraph{Temporal fusion.}
+We uniformly sample eight of 16 cached EmbeddingGemma 2 features per clip.
+Our temporal baseline projects each 768-dimensional frame feature $x_t$ to $a_t$ in 128 dimensions.
+We add a learned linear embedding of the centered relative timestamp scaled by 0.1, apply one pre-norm Transformer layer (four heads, feed-forward width 256, dropout 0.1), then mean-pool and layer-normalize before classification.
+To test explicit motion cues we add $g_t m_t$ to $a_t$ before temporal encoding, where $m_t=W_m(x_t-x_{t-1})$ and $m_1=0$.
+We compare direct addition, a learned global sigmoid gate, and a frame-wise sigmoid gate on the concatenated appearance and motion features.
+Our final variant normalizes only the motion input to the gate and replaces its linear scorer with a 32-unit GELU MLP.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lr}
+\hline
+Fusion & Top-1 (\%) \\
+\hline
+Mean & $71.57\pm0.05$ \\
+Attention & $70.98\pm0.19$ \\
+Mean + encoded differences & $67.14\pm0.11$ \\
+Transformer (tuned) & $\mathbf{74.93\pm0.68}$ \\
+\hline
+Transformer (matched LR) & $73.42\pm0.40$ \\
+Without time embedding & $71.59\pm0.81$ \\
+Direct motion addition & $74.45\pm0.61$ \\
+Global gate & $74.60\pm0.20$ \\
+Linear frame gate & $73.68\pm0.38$ \\
+Normalized MLP gate & $73.90\pm1.12$ \\
+\hline
+\end{tabular}
+\caption{HMDB51 split 1, uniform eight-frame sampling. Mean and population standard deviation over seeds 0, 1, and 2. The lower block fixes the learning rate at 0.0003.}
+\end{table}
+
+\paragraph{Results and limitations.}
+At a fixed learning rate of 0.0003, adding time embeddings improved accuracy by 1.83 percentage points.
+Shuffling frame content while keeping timestamps fixed reduced the tuned Transformer's accuracy from 74.93\% to 71.42\%, whereas the model without time embeddings was unaffected.
+The global gate improved on the matched baseline by 1.18 points, but did not exceed the tuned Transformer (learning rate 0.001).
+In an exploratory follow-up, normalization and nonlinear scoring increased the average within-clip standard deviation of gate values over frames 2--8 from 0.003 to 0.176.
+Accuracy rose only 0.22 points over the linear gate, less than the variation across seeds.
+These results do not establish a reliable advantage for adaptive gating.

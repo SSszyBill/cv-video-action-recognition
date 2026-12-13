@@ -6,6 +6,8 @@
 
 **文档在 [docs/](docs/README.md)**：交接说明（先读）、方法、实验与分析、复现方式（含数据集和模型下载）、代码架构。
 
+**写报告先看** [A 的数据与采样实验](docs/experiments.md) 和 [B 的时序融合交接](docs/handoff_B.md)。固定 Gemma 均匀 8 帧后，平均池化为 71.57%，单层时序 Transformer 为 **74.93%**。运动门控没有进一步超过调优后的 Transformer。B 的文档含消融、逐视频案例和复现命令。[实验汇总 CSV](results/mgtt_summary.csv) · [时序融合权重](https://github.com/SSszyBill/cv-video-action-recognition/releases/tag/fusion-weights-v1)
+
 ## 流程
 
 ```
@@ -55,7 +57,7 @@ EmbeddingGemma 2 的模型文件 `embeddinggemma-2-740m.litertlm` 来自
 | `configs/backbone_compare.toml` | CLIP 与 EmbeddingGemma 2 在相同 16 帧上对比 |
 | `configs/tune_linear_gemma.toml` | 在 EmbeddingGemma 2 上复查超参（确认共用默认超参是公平的） |
 
-全部数字见 [results/summary.md](results/summary.md)（由运行记录自动生成）。主要结果（HMDB51 split 1 测试集 top-1 %）：
+骨干与采样结果见 [results/summary.md](results/summary.md)（由运行记录自动生成）。主要结果（HMDB51 split 1 测试集 top-1 %）：
 
 | 骨干（均匀取 8 帧） | 零样本 | mean pool + 线性头（3 个种子） |
 |---|---|---|
