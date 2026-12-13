@@ -92,6 +92,26 @@ def main():
                         )
                     )
         print(name, r["seed"], row["top1"], flush=True)
+    # The original mean run has predictions but no checkpoint for perturbation runs.
+    for r in load_records(experiment="gemma_repro"):
+        if r["identity"]["num_frames"] != 8:
+            continue
+        assert r["test_ids_sha1"] == ids_digest(store.video_ids)
+        p = np.array(r["predictions"]["pred"])
+        classes["mean"].append([100 * np.mean(p[y == j] == j) for j in range(51)])
+        rows.append(
+            dict(
+                method="mean",
+                seed=r["seed"],
+                lr=r["config"]["lr"],
+                parameters=(store.dim + 1) * 51,
+                top1=r["metrics"]["top1"],
+                sit=classes["mean"][-1][sit],
+                stand=classes["mean"][-1][stand],
+                mutual=int(np.sum(((p == sit) & (y == stand)) | ((p == stand) & (y == sit)))),
+                seconds=r["train_seconds"],
+            )
+        )
     summary = []
     for name in classes:
         subset = [r for r in rows if r["method"] == name]
